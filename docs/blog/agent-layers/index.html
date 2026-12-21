@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent 工程的五层阶梯：从流程卡到 Harness，按证据升级 · DoctorYi</title>
+<meta name="description" content="SOP/流程卡 → Skill → Loop → Workflow → Harness：每一层解决什么、最小解是什么、什么时候才该升级。一篇写给工程师的 Agent 分层方法论。">
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"Agent 工程的五层阶梯：从流程卡到 Harness，按证据升级","datePublished":"2026-12-21","dateModified":"2026-12-21","author":{"@type":"Person","name":"DoctorYi"},"mainEntityOfPage":"https://doctoryi.github.io/agent-engineering-course/blog/agent-layers/","inLanguage":"zh-CN"}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../../">DoctorYi · 独立作品</a>
+  <nav>
+    <a href="../../blog/">文章</a>
+    <a href="../../sample/">免费试读</a>
+    <a href="../../selfcheck/">2 分钟自测</a>
+    <a href="../../#buy">价格</a>
+  </nav>
+</div></header>
+<main class="wrap">
+<div class="breadcrumb"><a href="../../">首页</a> / <a href="../../blog/">文章</a> / Agent 工程</div>
+<article class="post">
+  <div class="meta">2026-12-21 · Agent 工程 · 约 8 分钟 · DoctorYi</div>
+  <h1>Agent 工程的五层阶梯：从流程卡到 Harness，按证据升级</h1>
+  <p class="lead">大多数“AI 自动化”停在 Demo，不是模型不够强，而是没有回答三个问题：值得做吗？做得对吗？出错时收得住吗？下面这张图，是我们判断一个流程该不该升级的全部依据。</p>
+
+  <h2>先看三个最常见的死法</h2>
+  <div class="grid three">
+    <div class="card"><h3>看着不错</h3><p>对错全靠人眼看，没有固定样本、没有独立检查，换个会话就退化，却说不出哪一步坏了。</p></div>
+    <div class="card"><h3>越重试越离谱</h3><p>模型改不好就再生成，没有次数/时间/成本上限，也没有“缺事实就停、交回人”的出口。</p></div>
+    <div class="card"><h3>一上线就慌</h3><p>重复投递、丢了回执、审批前进程挂了——没有状态、幂等和对账，不敢让流程碰真实业务。</p></div>
+  </div>
+
+  <h2>五层阶梯与升级信号</h2>
+  <table>
+    <thead><tr><th>层级</th><th>解决什么</th><th>交付物</th><th>何时才升级</th></tr></thead>
+    <tbody>
+      <tr><td><strong>SOP / 流程卡</strong></td><td>今天谁、何时、按什么标准完成</td><td>触发、输入、输出、例外、人工基线</td><td>手工流程能复述、反复发生、标准一致</td></tr>
+      <tr><td><strong>Skill</strong></td><td>换一个会话，AI 如何复用方法</td><td>版本化 SKILL.md、例子、检查表</td><td>写法多变，但结果能用同一套标准验收</td></tr>
+      <tr><td><strong>Loop</strong></td><td>草稿不合格，如何用证据改正并停</td><td>独立检查、错误码、预算、人工出口</td><td>可修复失败频繁出现、有明确检查器</td></tr>
+      <tr><td><strong>Workflow</strong></td><td>定时、多系统、等审批、中断后从哪继续</td><td>状态机、持久记录、审批、幂等、回退</td><td>单人在对话里盯流程已成瓶颈</td></tr>
+      <tr><td><strong>Harness</strong></td><td>用哪套运行环境执行与约束模型</td><td>模型/工具/上下文/权限/日志/评测</td><td>两套流程能复用同一套治理需求</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout"><strong>轴心判断：</strong>哪一步真的需要模型？用具备验收能力的最简单方式做它。不是越自主越好；新增的每一种自主判断，都要有相应的检查办法和停止条件。</div>
+
+  <h2>每一层的最小解</h2>
+  <h3>一次性任务 → 对话或手工</h3>
+  <p>只做一回、规则还在摸索，就不要固化流程。写一份能让别人看懂的临时讨论稿即可。</p>
+  <h3>规则明确 → 脚本，不用模型</h3>
+  <p>输入字段和判断已确定、同样输入应得同样输出（编号、日期、去重、归组），让程序做。用了模型反而是负收益。</p>
+  <h3>语言多变但标准可定 → Skill + 模型辅助，人核实语义</h3>
+  <p>例如从口语纪要提取有原文依据的待办候选：模型整理候选，程序校验确定字段，人确认责任人和关键语义。把方法写成版本化的 Skill，让新会话也能复现。</p>
+  <h3>会自己修 → 先有独立检查器，再谈 Loop</h3>
+  <p>没有独立于生成器的检查器（最好是脚本），Loop 只会让模型自己夸自己。检查器要能给出可识别的错误码，修复次数/时间/成本都要有上限，到限就停下交人。</p>
+  <h3>要定时、审批、恢复 → Workflow</h3>
+  <p>为流程定义稳定业务键与状态机；重复投递只产生一条有效记录（幂等）；收到真实回执才标记完成，请求超时但结果未知时先标 <code>needs_reconcile</code> 并对账；审批记录绑定输入版本与草稿哈希。</p>
+  <h3>两套流程共享治理 → 才需要 Harness</h3>
+  <p>模型调用、工具面、上下文、权限、状态/日志接口、评测与预算约束——只有当两套以上流程确实要复用同一套治理时，才做适配层。不需要为了“看起来先进”而换底座。</p>
+
+  <h2>一个真实算例：省时 ≠ 收益</h2>
+  <p>一场每月 12 次的例会，人工整理行动项中位 18 分钟；模型辅助后 9 分钟，但每月还要 45 分钟维护来源规则和测试样本：</p>
+  <pre>月净节省 = 12 × (18 − 9) − 45 = 63 人分钟</pre>
+  <p>如果频次降到每月 4 次：<code>4 × 9 − 45 = −9</code> 人分钟——保留短提示或手工路径就够了。而且只有当漏项、错人等关键错误<strong>没有增加</strong>时，这 63 分钟才算收益。审核、返工、维护、兜底必须计入；机器等待和调用费用另列，不混进人分钟。</p>
+
+  <h2>五条可以今天就用的原则</h2>
+  <ol>
+    <li>能不用模型的地方，优先用规则或脚本；每次模型调用都要有可说明的收益。</li>
+    <li>先写“什么算失败”，再谈自动化；格式通过率不是业务正确率。</li>
+    <li>会停比会改更重要：没有停止条件和人工出口，不叫 Loop。</li>
+    <li>没有恢复演练，不让流程碰真实写入；回执丢失先对账，不盲重发。</li>
+    <li>AI 可以提议改进，但用对照和证据来决定是否上线。</li>
+  </ol>
+
+  <div class="cta-box">
+    <p><strong>2 分钟自测：</strong>用 5 个问题，判断你现在的场景该停在哪一层，拿一份属于你的升级建议。</p>
+    <p><a class="btn primary" href="../../selfcheck/">开始自测</a> <a href="../../sample/" style="margin-left:12px">免费试读 L01 →</a></p>
+  </div>
+  <p class="small">本文为作者原创，含 AI 辅助编辑。完整方法论见《Agent 工程实战》12 讲课程。</p>
+</article>
+</main>
+<footer><div class="wrap">
+  <p>© 2026 DoctorYi · <a href="../../">首页</a> · <a href="../../blog/">更多文章</a></p>
+</div></footer>
+</body>
+</html>

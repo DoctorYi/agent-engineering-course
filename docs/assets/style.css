@@ -64,3 +64,21 @@ footer a{color:var(--muted)}
 hr.soft{border:0;border-top:1px solid var(--line);margin:34px 0}
 .small{font-size:14px;color:var(--muted)}
 .center{text-align:center}
+
+/* blog */
+article.post{max-width:760px;margin:0 auto;padding:34px 0 10px}
+article.post .meta{font-size:13.5px;color:var(--muted);margin-bottom:8px}
+article.post h1{font-size:clamp(28px,4.6vw,40px);margin:8px 0 14px}
+article.post h2{font-size:clamp(21px,3vw,26px);margin:40px 0 10px}
+article.post h3{font-size:19px;margin:26px 0 6px}
+article.post .lead{font-size:18px;color:var(--muted)}
+article.post .callout{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px 18px;margin:20px 0}
+article.post .cta-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:34px 0}
+article.post table{font-size:14px}
+.post-list{list-style:none;padding:0}
+.post-item{border-bottom:1px solid var(--line);padding:18px 0}
+.post-item a{text-decoration:none;color:var(--ink);font-size:20px;font-weight:700}
+.post-item p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.post-item .meta{font-size:13px;color:var(--muted)}
+.breadcrumb{font-size:13.5px;color:var(--muted);padding-top:18px}
+.breadcrumb a{color:var(--muted)}

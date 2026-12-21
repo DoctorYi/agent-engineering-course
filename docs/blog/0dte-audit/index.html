@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0DTE 期权策略实证：19 个族、664 条 claim，没有一条通过成本 · DoctorYi</title>
+<meta name="description" content="对美股 0DTE 期权卖方策略的系统性预注册检验：4,032 格简单规则、10 个条件器、40 个离场规则、公开正收益声称的复现，以及关于验证独立性的两个教训。">
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"0DTE 期权策略实证：19 个族、664 条 claim，没有一条通过成本","datePublished":"2026-12-21","dateModified":"2026-12-21","author":{"@type":"Person","name":"DoctorYi"},"mainEntityOfPage":"https://doctoryi.github.io/agent-engineering-course/blog/0dte-audit/","inLanguage":"zh-CN"}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../../">DoctorYi · 独立作品</a>
+  <nav>
+    <a href="../../blog/">文章</a>
+    <a href="../../sample/">免费试读</a>
+    <a href="../../selfcheck/">2 分钟自测</a>
+    <a href="../../#buy">价格</a>
+  </nav>
+</div></header>
+<main class="wrap">
+<div class="breadcrumb"><a href="../../">首页</a> / <a href="../../blog/">文章</a> / 量化实证</div>
+<article class="post">
+  <div class="meta">2026-12-21 · 量化实证 · 约 12 分钟 · DoctorYi</div>
+  <h1>0DTE 期权策略实证：19 个族、664 条 claim，没有一条通过成本</h1>
+  <p class="lead">我们花了几个月，想找到一个“简单、流动、真实有效”的美股 0DTE 正期望策略。最后得到的是一份 4,919 行的负结果报告、664 条可独立复核的 claim，和一份关于“验证为什么不够独立”的体检。</p>
+
+  <div class="callout">
+    <strong>一句话：</strong>没有任何“简单、流动、真实”的 0DTE 策略在扣除真实报价价差后具有正期望。但这不等于“0DTE 从来没有机会”——它说的是：<strong>在已测试的简单规则空间内，没有规则能覆盖该面板的成本。</strong>
+  </div>
+
+  <h2>我们测了什么</h2>
+  <ul>
+    <li><strong>0DTE 整个简单规则空间</strong>：真实 SPXW 报价上的 4,032 格；</li>
+    <li><strong>10 个预注册条件器</strong>（期限结构、VIX 水平、日内状态等）与 <strong>40 个离场规则</strong>；</li>
+    <li>pinning / max-pain（真实挂牌行权价 + 真实持仓量）；</li>
+    <li>SPY / QQQ / IWM 真实 ETF 报价上的 <strong>DTE-1 短溢价</strong>；</li>
+    <li>21 / 30 / 45 天期限、日历价差、备兑、风险反转、7 天期 jade lizard；</li>
+    <li>到期日盘中（真实 1 分钟数据）、波动率 ETP，以及我们能找到的<strong>每一条公开正收益声称</strong>的复现。</li>
+  </ul>
+  <p>所有检验先在隔离样本（IS）上预注册，再到样本外（OOS）和第二个半样本上复核；成本用真实买卖盘半价差与佣金，做 1×/2×/3× 压力测试。结果登记在 <code>audit/claims.json</code>，由 <code>python3 audit/run_audit.py</code> 从原始产物重新推导：<strong>664 条 claim，0 FAIL</strong>，离线可复现。</p>
+
+  <h2>每一族是怎么死的（不是“不显著”，是机制）</h2>
+  <table>
+    <thead><tr><th>族</th><th>约束</th><th>关键数字</th></tr></thead>
+    <tbody>
+      <tr><td>0DTE 整个简单规则空间（4,032 格）</td><td>价差</td><td>最好格子 <strong>+0.936 bp</strong>，族错误率 p = 0.9962：观测最大值低于零假设最大值</td></tr>
+      <tr><td>0DTE 条件器（10 个）</td><td>价差</td><td>最好 <strong>+0.006 bp</strong>，p = 0.9948</td></tr>
+      <tr><td>0DTE 离场规则（40 格）</td><td>止损截断左尾，代价是均值</td><td>7 格过双窗口筛选；随机情况下期望 9.96 格</td></tr>
+      <tr><td>Pinning / max-pain</td><td>收盘价离 max pain 更远</td><td>SPY 毛 <strong>−1.254 bp/天</strong>；盈亏平衡成本倍数 −3.94（零价差也亏）</td></tr>
+      <tr><td>DTE-1 短溢价（SPY/QQQ/IWM 真实报价）</td><td>衰减，不是成本</td><td>H2 真实（+3.168 bp，p = 0.0025），但 2024–2025 只有 +0.808 bp，t = 0.49</td></tr>
+      <tr><td>21/30/45 天</td><td>成本不再是约束，漂移接管</td><td>P&amp;L 的 68–73% 是股市自身的漂移</td></tr>
+      <tr><td>7 天期 jade lizard</td><td>股票 beta</td><td>9/9 格毛为正（p = 0.0095）；按日对冲后<strong>全部转负</strong>，beta 占比 55–135%</td></tr>
+      <tr><td>盘中状态条件化</td><td>价差与优势同向上升</td><td>族错误率 p = 0.8730，24 格中 0 格两个半样本都为正</td></tr>
+      <tr><td>项目最强的规律（VIX1D 盘中上涨在 81.68% 的交易日成立）</td><td>不在收益水平里</td><td>−158.92 bp 截距抵消约 +152.60 bp，抵消 104%</td></tr>
+    </tbody>
+  </table>
+
+  <h2>离“活着”最近的两个，为什么还是死了</h2>
+  <p><strong>7 天期 jade lizard</strong> 看起来像幸存者：九个预注册格子在全部样本和两个半样本都为正，胜率 78.7–87.2%，每一格都过了真实价差，族错误率 p = 0.0095。然后它死在<strong>漂移</strong>上：beta 占比 55–135%，在 12 种对冲约定 × 9 格 = 108 个漂移中性格子里只有 14 个为正，最大 t 只有 1.386。每个格子里，头寸实际承担的漂移都超过它全部的净 P&amp;L。</p>
+  <p>把它搬到“漂移≈0”的 0DTE 期限上——<strong>什么都不剩</strong>：30 格中 0 格为正，p = 0.9405。去掉漂移就去掉了优势，因为优势就是漂移。</p>
+  <p><strong>DTE-1 短溢价</strong>是唯一一个“接近、且可能是真实效应”的行：样本外 drift 中性 t 从 1.381 到 2 还差 1.45 倍。</p>
+
+  <h2>约束不是价差——负结论不是成本造成的</h2>
+  <p>把 4,032 格族的零假设按每种成本情景重跑：观测最大值在 8/8 个情景里都低于零假设均值。在最有利的上界——<strong>零价差、零佣金</strong>——4,032 条里最好的一条也只到 +1.8908 bp，而纯随机能给出 +1.9761（达到随机的 95.7%，仍不够）。把成本全部去掉，补上了到随机上限差距的 91.8%，却一点也没改变结论（p 0.9962 → 0.4875）。</p>
+
+  <h2>两条比结论更值钱的教训</h2>
+  <h3>1）验证套件可能在“跟生产者自己比”</h3>
+  <p>我们审计了自己的 51 个 recheck：<strong>8 个</strong>从原始输入重建了那个量，<strong>15 个</strong>重建了一部分，<strong>28 个</strong>把生产者自己的输出与冻结常数比较。那 28 个持有这一层 490 个记录在案的值检查中的 243 个（49.6%）——它们能检测“生产者变了”，却永远检测不出“生产者是错的”。</p>
+  <p><strong>回归失败的意思是“生产者变了”；独立性失败的意思是“生产者可能是错的”。</strong>我们后来把其中一个 recheck 改成从 1,369,301 行原始期权面板重建整个家族，两条不共享代码的路径吻合到 4.4e-16 bp——它立刻抓到了自己第一版里 0.07% 的样本丢失，而这在任何下游数字里都看不见。</p>
+  <h3>2）假幸存者会被自己造出来，两个 bug 都靠机械审计</h3>
+  <p>一个符号错误（半价差按有利方向施加）造出了 9/9 为正、p = 0.0000 的“发现”，靠两条独立路径交叉比对（差 2.276 bp）才抓到；同类 bug 的第三个实例活在停损路径上，交叉校验到不了那里，靠一次机械审计才找到——改正后头条从“3/9 为正，p = 0.1315”变成“0/9 为正，p = 1.0000”。</p>
+
+  <h2>这个结论不说明什么</h2>
+  <ol>
+    <li>不是“0DTE 从来没用”：2019–2021 有 13/54 格为正，但 2022–2024 是 0/54；这是关于现代 regime 的陈述。</li>
+    <li>不是“公开声称都是错的”：我们复现的每条公开声称都低于它自己的数字，但面板止于 2024-05，而它们用 OPRA 报价、跑到 2026。诚实的说法是“在这里无法复现”。</li>
+    <li>不构成对测量的界定：唯一无法排除的残留是面板 <code>mid</code> 的共同水平偏差——中位约 0.64 bp，但被低估约 17% 就会翻转最好的单格。</li>
+    <li>不是关于价差内部成交的断言：最好的结构盈亏平衡在每腿全价差的 0.0309 指数点，只有最小报价单位的 0.62 倍。能拿到价差零头的人，玩的是另一个游戏。</li>
+  </ol>
+
+  <div class="cta-box">
+    <p><strong>如果你也在做策略研究：</strong>这套“预注册 → 样本外/半样本 → 族错误率 → 成本压力 → 独立审计”的方法，比任何一个策略都值钱。我们把它背后的工程习惯也写进了一门 Agent 工程课：怎么让一个流程<strong>可验收、可恢复、可交接</strong>。</p>
+    <p><a href="../../selfcheck/">先做 2 分钟自测</a> · <a href="../../sample/">免费试读 L01</a> · <a href="../../#buy">了解课程</a></p>
+  </div>
+  <p class="small">数据与方法来源：作者本人的 0DTE 实证研究项目（真实 SPXW 与 ETF 期权报价、CBOE VIX1D、真实 1 分钟标的走势；离线审计脚本 664 条 claim，0 FAIL）。本文为作者原创，含 AI 辅助编辑。不构成任何投资建议。</p>
+</article>
+</main>
+<footer><div class="wrap">
+  <p>© 2026 DoctorYi · <a href="../../">首页</a> · <a href="../../blog/">更多文章</a></p>
+</div></footer>
+</body>
+</html>

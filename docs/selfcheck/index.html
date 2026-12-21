@@ -12,6 +12,7 @@
   <a class="brand" href="../">DoctorYi · 独立作品</a>
   <nav>
     <a href="../#ladder">方法论</a>
+    <a href="../blog/">文章</a>
     <a href="../#curriculum">目录</a>
     <a href="../sample/">免费试读</a>
     <a href="../selfcheck/">2 分钟自测</a>
@@ -82,8 +83,8 @@
   function track(name, meta){
     try{
       var body = JSON.stringify({name:name, path:location.pathname, meta:meta||{}, ref:document.referrer||''});
-      if (navigator.sendBeacon) navigator.sendBeacon('https://agent.dsh-yi.us.ci/api/event', new Blob([body], {type:'text/plain'}));
-      else fetch('https://agent.dsh-yi.us.ci/api/event', {method:'POST', body:body, keepalive:true, headers:{'content-type':'application/json'}});
+      if (navigator.sendBeacon) navigator.sendBeacon('https://doctoryi.github.io/agent-engineering-course/api/event', new Blob([body], {type:'text/plain'}));
+      else fetch('https://doctoryi.github.io/agent-engineering-course/api/event', {method:'POST', body:body, keepalive:true, headers:{'content-type':'application/json'}});
     }catch(e){}
   }
   track('pageview');
