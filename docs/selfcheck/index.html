@@ -66,6 +66,11 @@
   <p id="why"></p>
   <ul class="clean" id="todo"></ul>
   <p class="jump">继续读：<a href="../sample/">L01 免费试读</a> · <a href="../#curriculum">完整目录</a> · <a href="../#buy">课程价格</a></p>
+  <div class="cta-row" style="margin-top:14px">
+    <button class="btn ghost" type="button" id="make-card" style="cursor:pointer">生成分享图</button>
+    <span class="small" id="card-hint" style="align-self:center"></span>
+  </div>
+  <div id="card-wrap" style="margin-top:14px"></div>
 </div>
 
 <section>
@@ -128,6 +133,69 @@
     document.getElementById('result').classList.add('show');
     document.getElementById('result').scrollIntoView({behavior:'smooth', block:'start'});
     track('selfcheck_done', {answers:a, tier:r.tier});
+    lastResult = r;
+    var wrap = document.getElementById('card-wrap'); wrap.innerHTML = '';
+    var hint = document.getElementById('card-hint'); if (hint) hint.textContent = '';
+    var mk = document.getElementById('make-card'); if (mk) mk.dataset.ready = '1';
+  });
+
+  var lastResult = null;
+  function wrapLines(ctx, text, x, y, maxW, lh) {
+    var lines = [], line = '';
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (ch === '\n') { lines.push(line); line = ''; continue; }
+      if (ctx.measureText(line + ch).width > maxW && line) { lines.push(line); line = ch; }
+      else line += ch;
+    }
+    if (line) lines.push(line);
+    for (var j = 0; j < lines.length; j++) ctx.fillText(lines[j], x, y + j * lh);
+    return lines.length;
+  }
+  document.getElementById('make-card').addEventListener('click', function(){
+    if (!lastResult) { return; }
+    var W = 1080, H = 1440;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#faf6ef'; ctx.fillRect(0, 0, W, H);
+    var F = '"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle = '#d9480f'; ctx.font = '700 30px ' + F;
+    ctx.fillText('AI 工程自测 · 5 题', 84, 118);
+    ctx.fillRect(84, 146, 88, 10);
+    ctx.fillStyle = '#5f6b76'; ctx.font = '500 44px ' + F;
+    ctx.fillText('我的 Agent 工作流该停在哪一层', 84, 236);
+    ctx.fillStyle = '#1a1d21'; ctx.font = '700 68px ' + F;
+    var y = 340;
+    var tierLines = wrapLines(ctx, lastResult.tier, 84, y, W - 168, 86);
+    y += tierLines * 86 + 8;
+    ctx.fillStyle = '#c9bfae'; ctx.fillRect(84, y, W - 168, 3); y += 52;
+    ctx.fillStyle = '#3d454d'; ctx.font = '400 36px ' + F;
+    var whyLines = wrapLines(ctx, lastResult.why, 84, y, W - 168, 56);
+    y += whyLines * 56 + 40;
+    ctx.fillStyle = '#1a1d21'; ctx.font = '700 40px ' + F;
+    ctx.fillText('下一步', 84, y); y += 62;
+    ctx.fillStyle = '#3d454d'; ctx.font = '400 34px ' + F;
+    for (var i = 0; i < lastResult.todo.length; i++) {
+      ctx.fillStyle = '#d9480f'; ctx.fillText('→', 84, y);
+      ctx.fillStyle = '#3d454d';
+      var n = wrapLines(ctx, lastResult.todo[i], 140, y, W - 224, 48);
+      y += n * 48 + 18;
+    }
+    ctx.fillStyle = '#c9bfae'; ctx.fillRect(84, H - 170, W - 168, 3);
+    ctx.fillStyle = '#1a1d21'; ctx.font = '700 34px ' + F;
+    ctx.fillText('agent.dsh-yi.us.ci/selfcheck', 84, H - 100);
+    ctx.fillStyle = '#7a6a5a'; ctx.font = '400 30px ' + F;
+    ctx.fillText('@DoctorYi · Agent 工程实战', 84, H - 54);
+    var wrap = document.getElementById('card-wrap');
+    wrap.innerHTML = '';
+    c.toBlob(function(blob){
+      var url = URL.createObjectURL(blob);
+      var img = document.createElement('img'); img.src = url; img.alt = '分享图'; img.style.width = '100%'; img.style.maxWidth = '420px'; img.style.borderRadius = '12px'; img.style.border = '1px solid #e6e1d8';
+      var a = document.createElement('a'); a.href = url; a.download = 'agent-selfcheck.png'; a.className = 'btn primary'; a.textContent = '保存图片'; a.style.marginLeft = '14px'; a.style.display = 'inline-block';
+      a.addEventListener('click', function(){ track('card_saved', {tier: lastResult.tier}); });
+      wrap.appendChild(img); wrap.appendChild(a);
+      var hint = document.getElementById('card-hint'); if (hint) hint.textContent = '长按或右键也可保存，欢迎分享到小红书/朋友圈';
+    }, 'image/png');
   });
 })();
 </script>
