@@ -159,13 +159,13 @@
   function track(name, meta){
     try{
       var body = JSON.stringify({name:name, path:location.pathname, meta:meta||{}, ref:document.referrer||''});
-      if (navigator.sendBeacon) navigator.sendBeacon('https://doctoryi.github.io/agent-engineering-course/api/event', new Blob([body], {type:'text/plain'}));
-      else fetch('https://doctoryi.github.io/agent-engineering-course/api/event', {method:'POST', body:body, keepalive:true, headers:{'content-type':'application/json'}});
+      if (navigator.sendBeacon) navigator.sendBeacon('https://agent.dsh-yi.us.ci/api/event', new Blob([body], {type:'text/plain'}));
+      else fetch('https://agent.dsh-yi.us.ci/api/event', {method:'POST', body:body, keepalive:true, headers:{'content-type':'application/json'}});
     }catch(e){}
   }
   track('pageview');
   // Storefront config: once PAYMENT_URL is set in the Worker vars, the buy button goes live without touching the page.
-  fetch('https://doctoryi.github.io/agent-engineering-course/api/config').then(function(r){ return r.json(); }).then(function(c){
+  fetch('https://agent.dsh-yi.us.ci/api/config').then(function(r){ return r.json(); }).then(function(c){
     if(c && c.buy_open){
       var card = document.getElementById('buy-now');
       if(card && !document.getElementById('buy-btn')){
@@ -189,7 +189,7 @@
       var note = String(fd.get('note')||'').trim();
       if(!contact){ msg.textContent='请填写联系方式'; msg.className='msg err'; return; }
       msg.textContent='提交中…'; msg.className='msg';
-      fetch('https://doctoryi.github.io/agent-engineering-course/api/waitlist', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({contact:contact, note:note})})
+      fetch('https://agent.dsh-yi.us.ci/api/waitlist', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({contact:contact, note:note})})
         .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
         .then(function(x){
           if(x.ok && x.j.ok){ msg.textContent='已登记，开放购买时会通知你。'; msg.className='msg'; form.reset(); track('waitlist_submit'); }

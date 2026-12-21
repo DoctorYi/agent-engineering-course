@@ -88,8 +88,8 @@
   function track(name, meta){
     try{
       var body = JSON.stringify({name:name, path:location.pathname, meta:meta||{}, ref:document.referrer||''});
-      if (navigator.sendBeacon) navigator.sendBeacon('https://doctoryi.github.io/agent-engineering-course/api/event', new Blob([body], {type:'text/plain'}));
-      else fetch('https://doctoryi.github.io/agent-engineering-course/api/event', {method:'POST', body:body, keepalive:true, headers:{'content-type':'application/json'}});
+      if (navigator.sendBeacon) navigator.sendBeacon('https://agent.dsh-yi.us.ci/api/event', new Blob([body], {type:'text/plain'}));
+      else fetch('https://agent.dsh-yi.us.ci/api/event', {method:'POST', body:body, keepalive:true, headers:{'content-type':'application/json'}});
     }catch(e){}
   }
   track('pageview');
