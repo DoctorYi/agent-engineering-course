@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回执丢了怎么办：幂等、Lost Ack 与对账的三个事实 · DoctorYi</title>
+<meta name="description" content="触发器只发信号，不证明业务完成。用持久账本记录业务状态、业务键、审批指纹与回执：如何处理重复投递、Lost Ack 与对账恢复。">
+<link rel="canonical" href="https://doctoryi.github.io/agent-engineering-course/blog/idempotency-reconcile/">
+<link rel="stylesheet" href="../../assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"回执丢了怎么办：幂等、Lost Ack 与对账的三个事实","datePublished":"2026-12-21","dateModified":"2026-12-21","author":{"@type":"Person","name":"DoctorYi"},"mainEntityOfPage":"https://doctoryi.github.io/agent-engineering-course/blog/idempotency-reconcile/","inLanguage":"zh-CN"}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../../">DoctorYi · 独立作品</a>
+  <nav>
+    <a href="../../blog/">文章</a>
+    <a href="../../sample/">免费试读</a>
+    <a href="../../selfcheck/">2 分钟自测</a>
+    <a href="../../#buy">价格</a>
+  </nav>
+</div></header>
+<main class="wrap">
+<div class="breadcrumb"><a href="../../">首页</a> / <a href="../../blog/">文章</a> / Agent 工程</div>
+<article class="post">
+  <div class="meta">2026-12-21 · Agent 工程 · 约 7 分钟 · DoctorYi</div>
+  <h1>回执丢了怎么办：幂等、Lost Ack 与对账的三个事实</h1>
+  <p class="lead">让 AI 流程“上线”的分水岭，不是模型多聪明，而是当请求超时、进程被杀、下游已写但回执没回来时，你还能不能说清楚发生了什么。</p>
+
+  <h2>事实一：触发 ≠ 完成</h2>
+  <p>触发器只发信号，不证明业务完成。手工触发、定时任务、工单事件都可能<strong>重投或迟到</strong>。正确的做法是用持久账本记录业务状态、来源快照、草稿版本和动作回执，而不是把聊天历史当台账。</p>
+  <p>计划时间与实际投递时间要分开。每日清单的业务键可以用「来源 + 约定时区的日期窗口 + 动作类型」组成；事件型用「来源系统 + 稳定事件编号 + 动作类型」。<code>run_id</code> 标一次运行，<strong>业务键标同一个业务动作</strong>——拿随机的运行号当下游去重键，重复投递必然得到不同的键，幂等直接失效。</p>
+
+  <h2>事实二：审批要绑定版本，状态不许静默覆盖</h2>
+  <p>草稿经过程序检查后进入 <code>awaiting_review</code>。审批要绑定<strong>输入与草稿的版本指纹</strong>（比如用 SHA-256 算内容摘要），审批记录还要写明审批人和权限。指纹只是内容指纹，不是身份认证或电子签名。</p>
+  <p>对同一业务键的不同版本要显式处理：旧版本再来、草稿变了、指纹对不上——都应该<strong>停止或重新审批</strong>，而不是静默覆盖。</p>
+
+  <h2>事实三：Lost Ack 只能靠对账，不能靠猜</h2>
+  <p>真实写入前，先把动作意图持久化，重启后才能从账本接手。然后会遇到最麻烦的情况：<strong>下游写成功了，但回执没回来（Lost Ack）</strong>。此时账本只知道“结果未知”。正确动作：</p>
+  <ol>
+    <li><strong>按业务键查询下游</strong>：存在且版本相符 → 确认原提交（标记 committed）；</li>
+    <li>存在但版本冲突 → 转人处理；</li>
+    <li>只有可靠查证“未写入”，且动作允许用同一键重放，才重试；</li>
+    <li>查不到，可能是还在路上或下游读滞后——<strong>不把一次空响应当成“没有写入”</strong>。</li>
+  </ol>
+  <div class="callout">未知状态直接再 publish 会停止；给旧指纹也会停止。进度只在拿到真实回执后才推进到 <code>committed</code>。</div>
+
+  <h2>一个可以本地串行复现的最小实验</h2>
+  <p>同一业务键投递两次 → 审批 → 模拟丢回执 → 对账 → 再提交。观察状态与下游回执数的变化：</p>
+  <pre>两次投递：awaiting_review / 0
+审批后：  approved / 0
+丢回执后：needs_reconcile / 1
+对账后：  committed / 1
+再次提交：committed / 1（同键去重，下游仍只有 1 条）</pre>
+  <p>注意教学的边界：本地串行实验验证的是<strong>跨进程状态与同键去重</strong>，不验证多进程并发、权限、消息投递或生产恢复。真实部署还需要并发抢占或租约、下游唯一约束、未决查询的重试与告警、审批审计。</p>
+
+  <h2>迁移到真实工作流</h2>
+  <ul class="clean">
+    <li>家庭预约提醒：用「人员范围 + 当地日期 + 提醒类型」区分每日动作，换一次执行编号仍应查原记录。</li>
+    <li>公司工单写回：使用业务方可查询的动作键；下游没有去重或可信查询时，保留待对账状态，由人判断后再继续。</li>
+    <li>任何调度系统说「已投递」，真正完成仍以业务回执为准——投递成功与业务完成是两条证据。</li>
+  </ul>
+  <p>这也是我们看 AI Agent 系统的一个硬标准：<strong>没有恢复演练，不让流程碰真实写入。</strong></p>
+
+  <div class="cta-box">
+    <p><strong>想亲手跑一遍？</strong>《Agent 工程实战》包含 SQLite 对账实训（跨进程、丢回执、同键重放）与完整 12 讲，解压即用、只需 Python 标准库。</p>
+    <p><a class="btn primary" href="../../#buy">查看课程</a> <a href="../../sample/" style="margin-left:12px">免费试读 L01 →</a> <a href="../../selfcheck/" style="margin-left:12px">2 分钟自测</a></p>
+  </div>
+  <p class="small">本文为作者原创，含 AI 辅助编辑。</p>
+</article>
+</main>
+<footer><div class="wrap"><p>© 2026 DoctorYi · <a href="../../">首页</a> · <a href="../../blog/">更多文章</a></p></div></footer>
+</body>
+</html>
