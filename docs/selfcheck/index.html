@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2 分钟自测 · 你的 Agent 流程该升级到哪一层？</title>
+<meta name="description" content="5 个问题，判断你现在的任务该停在手工/规则，还是升级到 Skill、有界 Loop、Workflow 或 Harness。">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../">DoctorYi · 独立作品</a>
+  <nav>
+    <a href="../#ladder">方法论</a>
+    <a href="../#curriculum">目录</a>
+    <a href="../sample/">免费试读</a>
+    <a href="../selfcheck/">2 分钟自测</a>
+    <a href="../#buy">价格</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section class="hero" style="padding-bottom:10px">
+  <div class="kicker">免费工具</div>
+  <h1>你的 Agent 流程该升级到哪一层？</h1>
+  <p class="lead">5 个问题，2 分钟。基于课程《Agent 工程实战》的分层判断：先定位，再决定要不要加复杂度。</p>
+</section>
+
+<form id="quiz">
+  <div class="q"><b>1. 这件事多久重复一次？</b>
+    <label><input type="radio" name="q1" value="0"> 基本只做一次</label>
+    <label><input type="radio" name="q1" value="1"> 每周都会做</label>
+    <label><input type="radio" name="q1" value="2"> 每天多次</label>
+  </div>
+  <div class="q"><b>2. 做得对不对，能不能用固定标准检查？</b>
+    <label><input type="radio" name="q2" value="0"> 全靠人眼看和感觉</label>
+    <label><input type="radio" name="q2" value="1"> 有一份清单，可以逐条对照</label>
+    <label><input type="radio" name="q2" value="2"> 有脚本或固定样本，能自动发现坏结果</label>
+  </div>
+  <div class="q"><b>3. 出错重试时，有没有上限和人工出口？</b>
+    <label><input type="radio" name="q3" value="0"> 没有，模型改不好就一直生成</label>
+    <label><input type="radio" name="q3" value="1"> 有次数限制，但主要由人盯着</label>
+    <label><input type="radio" name="q3" value="2"> 有次数/时间/成本上限，超限就停下交回人</label>
+  </div>
+  <div class="q"><b>4. 这个流程需要定时、等审批或中断后恢复吗？</b>
+    <label><input type="radio" name="q4" value="0"> 不需要，一次对话里就能做完</label>
+    <label><input type="radio" name="q4" value="1"> 需要定时，或要等某人确认</label>
+    <label><input type="radio" name="q4" value="2"> 跨系统、跨天，中断后必须能接着跑</label>
+  </div>
+  <div class="q"><b>5. 流程的最终动作有多重？</b>
+    <label><input type="radio" name="q5" value="0"> 只产生草稿给人看</label>
+    <label><input type="radio" name="q5" value="1"> 会写回业务系统，但可以回退</label>
+    <label><input type="radio" name="q5" value="2"> 会花钱、发给客户或不可逆</label>
+  </div>
+  <div class="cta-row">
+    <button class="btn primary" type="submit" style="cursor:pointer;border:0">看我的结果</button>
+    <a class="btn ghost" href="../#ladder">先看五层阶梯</a>
+  </div>
+  <div class="msg" id="qmsg"></div>
+</form>
+
+<div class="result" id="result" aria-live="polite">
+  <div class="small">基于你的 5 个回答</div>
+  <div class="tier" id="tier"></div>
+  <p id="why"></p>
+  <ul class="clean" id="todo"></ul>
+  <p class="jump">继续读：<a href="../sample/">L01 免费试读</a> · <a href="../#curriculum">完整目录</a> · <a href="../#buy">课程价格</a></p>
+</div>
+
+<section>
+  <h2>判断规则（公开）</h2>
+  <p class="note">自测只是把你引到正确的起点，不构成对具体系统的评估。闭环原则：能不用模型的步骤优先用代码或现有产品规则；每次模型调用都要有可说明的收益。</p>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <p>© 2026 DoctorYi · 独立作品</p>
+</div></footer>
+
+<script>
+(function(){
+  function track(name, meta){
+    try{
+      var body = JSON.stringify({name:name, path:location.pathname, meta:meta||{}, ref:document.referrer||''});
+      if (navigator.sendBeacon) navigator.sendBeacon('https://agent.dsh-yi.us.ci/api/event', new Blob([body], {type:'text/plain'}));
+      else fetch('https://agent.dsh-yi.us.ci/api/event', {method:'POST', body:body, keepalive:true, headers:{'content-type':'application/json'}});
+    }catch(e){}
+  }
+  track('pageview');
+
+  function judge(a){
+    if(a[0] === 0){
+      return {tier:'0 · 先别升华，用对话或手工', why:'只做一次的任务不值得固化流程。先把完成标准和人工基线记下来，真的重复了再回来。', todo:['记录一次人工用时和你凭什么说它做完了','如果规则已经明确，直接用表格或脚本','重复到每周都做时，再考虑写成 Skill']};
+    }
+    if(a[1] === 0){
+      return {tier:'SOP + 流程卡', why:'结果好坏还没有可对照的标准，先别谈自动化。把输入、输出、例外和验收写清楚，比换模型有用。', todo:['写一张流程卡：触发、输入、输出、例外、人工基线','用同一份输入手工跑 3 次，标出漏项/错人/错日期','有了清单式验收后，再封装成 Skill']};
+    }
+    if(a[2] === 0){
+      return {tier:'Skill（先别上 Loop）', why:'你已经知道什么算对，但还没有停止条件和人工出口。先固化为 Skill 并补独立检查，再考虑让模型自己改。', todo:['把方法和例子写成版本化 SKILL.md','用固定样本定义“失败”的样子','之后再加次数/时间/成本上限，超限交回人']};
+    }
+    if(a[4] >= 2 && a[2] < 2){
+      return {tier:'只读草稿 + 影子运行', why:'最终动作很重（花钱或不可逆），在验收和停止条件补齐前，不要让它碰真实写入。', todo:['只输出草稿，人审后再执行外部动作','先影子运行至少 20 条，记录错误类别','有业务键、回执和恢复演练后再写回']};
+    }
+    if(a[3] >= 1){
+      return {tier:'Workflow（先只读 + 人工审批）', why:'你需要定时、等审批或中断恢复——这已经不是对话能兜住的场景，需要显式状态和持久记录。', todo:['为流程定义状态机和稳定业务键','重复投递只产生一条有效记录（幂等）','收到真实回执才标记完成；超时未知先对账']};
+    }
+    return {tier:'Skill + 有界 Loop', why:'你的场景重复、可检查，且能给出停止条件——适合在对话内做一个有界的“生成→检查→修正”循环。', todo:['先写 Skill 和输出契约','检查器独立于生成器（脚本优先）','设好最多重试次数与预算，超限交回人']};
+  }
+
+  var form = document.getElementById('quiz');
+  form.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var a = [0,1,2,3,4].map(function(i){
+      var el = form.querySelector('input[name="q'+(i+1)+'"]:checked');
+      return el ? parseInt(el.value, 10) : null;
+    });
+    var msg = document.getElementById('qmsg');
+    if(a.some(function(v){ return v === null; })){
+      msg.textContent = '请先回答全部 5 个问题'; msg.className = 'msg err'; return;
+    }
+    msg.textContent = ''; msg.className = 'msg';
+    var r = judge(a);
+    document.getElementById('tier').textContent = r.tier;
+    document.getElementById('why').textContent = r.why;
+    var ul = document.getElementById('todo'); ul.innerHTML = '';
+    r.todo.forEach(function(t){ var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    document.getElementById('result').classList.add('show');
+    document.getElementById('result').scrollIntoView({behavior:'smooth', block:'start'});
+    track('selfcheck_done', {answers:a, tier:r.tier});
+  });
+})();
+</script>
+</body>
+</html>
