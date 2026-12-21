@@ -51,7 +51,7 @@
     var code = String(new FormData(form).get('code')||'').trim().toUpperCase();
     if(!code){ msg.textContent='请输入兑换码'; msg.className='msg err'; return; }
     msg.textContent='正在验证兑换码…'; msg.className='msg';
-    fetch('/api/redeem', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({code:code})})
+    fetch('https://agent.dsh-yi.us.ci/api/redeem', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({code:code})})
       .then(function(r){
         var ct = r.headers.get('content-type') || '';
         if(r.ok && ct.indexOf('application/zip') === 0){
